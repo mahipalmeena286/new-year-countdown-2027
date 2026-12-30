@@ -1,0 +1,112 @@
+name: Build, Verify & Release Android App
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Build-Tools 35.0.0 & Platform 35
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
+            cat > keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          else
+            keytool -genkeypair -v \
+              -keystore app/release.jks \
+              -alias newyear2027 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "Grand2027!Celebrate" \
+              -keypass "Grand2027!Celebrate" \
+              -dname "CN=Grand Celebration 2027, OU=Mobile, O=NewYearStudio, L=Jaipur, ST=RJ, C=IN"
+            cat > keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=Grand2027!Celebrate
+          keyAlias=newyear2027
+          keyPassword=Grand2027!Celebrate
+          EOF
+          fi
+
+      - name: Run unit tests and build Debug APK, Release APK, and AAB
+        run: ./gradlew testDebugUnitTest assembleDebug assembleRelease bundleRelease --no-daemon
+
+      - name: Verify APK signatures with apksigner
+        run: |
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          echo "=== DEBUG APK ==="
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+          echo "=== RELEASE APK ==="
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - name: Prepare release artifacts and checksums
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          mkdir -p release-assets
+          cp app/build/outputs/apk/debug/app-debug.apk "release-assets/NewYearCountdown2027-${TAG}-debug.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/NewYearCountdown2027-${TAG}-release.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "release-assets/NewYearCountdown2027-${TAG}-release.aab"
+          (cd release-assets && sha256sum *.apk *.aab > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "New Year Countdown 2027 – The Grand Celebration ${{ env.RELEASE_TAG }}"
+          body: |
+            ### New Year Countdown 2027 – The Grand Celebration (${{ env.RELEASE_TAG }})
+
+            Native Android app built with Kotlin, Jetpack Compose, OpenGL ES 2.0/3.0 real-time 3D fireworks engine, cylindrical rolling odometer date & countdown drums, and offline synthesized audio.
+
+            - **Debug APK**: `NewYearCountdown2027-${{ env.RELEASE_TAG }}-debug.apk` (`apksigner` v2 verified)
+            - **Signed Release APK**: `NewYearCountdown2027-${{ env.RELEASE_TAG }}-release.apk` (R8 minified & resource-shrunk, `apksigner` v2 verified)
+            - **Signed Release AAB**: `NewYearCountdown2027-${{ env.RELEASE_TAG }}-release.aab`
+            - **Checksums**: `SHA256SUMS.txt`
+          files: |
+            release-assets/*.apk
+            release-assets/*.aab
+            release-assets/SHA256SUMS.txt
