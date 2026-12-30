@@ -1,0 +1,62 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Firework rays -->
+    <path
+        android:pathData="M54,28 L54,18 M67,31 L73,23 M76,41 L85,37 M76,56 L85,60 M41,31 L35,23 M32,41 L23,37 M32,56 L23,60"
+        android:strokeColor="#FFFFD54F"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:pathData="M61,25 L64,19 M47,25 L44,19 M73,35 L79,30 M35,35 L29,30"
+        android:strokeColor="#FFF472B6"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:pathData="M81,48 L88,48 M27,48 L20,48"
+        android:strokeColor="#FF38BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+    <!-- Golden crown emblem -->
+    <path
+        android:fillColor="#FFFFD54F"
+        android:pathData="M42,41 L45,30 L51,37 L54,27 L57,37 L63,30 L66,41 Z"
+        android:strokeColor="#FFB45309"
+        android:strokeWidth="0.9" />
+    <path
+        android:fillColor="#FFFFF8E1"
+        android:pathData="M43,41h22v2.5h-22z" />
+    <!-- Ornate dark glass plate -->
+    <path
+        android:fillColor="#EE090C18"
+        android:pathData="M24,48 C24,45.5 26,44 28.5,44 L79.5,44 C82,44 84,45.5 84,48 L84,68 C84,70.5 82,72 79.5,72 L28.5,72 C26,72 24,70.5 24,68 Z"
+        android:strokeColor="#FFFFD54F"
+        android:strokeWidth="2.2" />
+    <!-- Stylized "27" bold geometric emblem -->
+    <!-- "2" -->
+    <path
+        android:pathData="M34,53 C34,50 37,49 41,49 C45,49 48,50.8 48,53.8 C48,56.5 45,58.5 40,61.5 L34,66 L49,66"
+        android:strokeColor="#FFFFD54F"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2" />
+    <!-- "0" tiny diamond divider? No, let's draw bold "27" inside circle or clean "2027" strokes -->
+    <path
+        android:pathData="M57,50 L73,50 L62,66"
+        android:strokeColor="#FFFFD54F"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2" />
+    <!-- Sparkle stars -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,79 L55.4,82.6 L59,84 L55.4,85.4 L54,89 L52.6,85.4 L49,84 L52.6,82.6 Z" />
+    <path
+        android:fillColor="#FFFFD54F"
+        android:pathData="M35,78 L35.8,80.2 L38,81 L35.8,81.8 L35,84 L34.2,81.8 L32,81 L34.2,80.2 Z" />
+    <path
+        android:fillColor="#FFFFD54F"
+        android:pathData="M73,78 L73.8,80.2 L76,81 L73.8,81.8 L73,84 L72.2,81.8 L70,81 L72.2,80.2 Z" />
+</vector>
