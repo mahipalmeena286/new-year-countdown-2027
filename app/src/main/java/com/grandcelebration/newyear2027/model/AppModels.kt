@@ -26,7 +26,7 @@ enum class GraphicsQuality(
     ),
     MEDIUM(
         displayName = "Medium",
-        description = "Balanced 3D glow, trails, light smoke and smooth 60 FPS.",
+        description = "Balanced 3D glow, trails, light smoke and smooth 40–60 FPS.",
         maxParticles = 2400,
         maxTrails = 900,
         maxSmoke = 80,
@@ -37,7 +37,7 @@ enum class GraphicsQuality(
     ),
     HIGH(
         displayName = "High",
-        description = "Maximum particles, volumetric smoke, bloom & water reflections.",
+        description = "Maximum 3D particles, volumetric smoke, bloom, lanterns & reflections.",
         maxParticles = 5200,
         maxTrails = 2200,
         maxSmoke = 180,
@@ -46,6 +46,45 @@ enum class GraphicsQuality(
         reflectionEnabled = true,
         glowScale = 1.25f
     )
+}
+
+enum class TargetFps(
+    val fps: Int,
+    val label: String,
+    val description: String
+) {
+    FPS_40(40, "40 FPS", "Smooth balanced 3D motion & cooler battery"),
+    FPS_60(60, "60 FPS", "Ultra-smooth full 60 FPS 3D animation");
+
+    val frameIntervalNanos: Long get() = 1_000_000_000L / fps.toLong()
+}
+
+enum class MusicTrack(
+    val displayName: String,
+    val subtitle: String
+) {
+    AUTO_MOOD(
+        displayName = "Auto (Emotional → Celebration)",
+        subtitle = "Piano for 2026 Farewell, Orchestra for 2027"
+    ),
+    EMOTIONAL_2026(
+        displayName = "Piano Reflections (2026)",
+        subtitle = "Real studio emotional piano & strings"
+    ),
+    CELEBRATION_2027(
+        displayName = "Dreaming Big (2027)",
+        subtitle = "Real triumphant orchestral celebration"
+    ),
+    AULD_LANG_SYNE(
+        displayName = "Auld Lang Syne (Live Band)",
+        subtitle = "Live U.S. Army Band recording (Public Domain)"
+    )
+}
+
+enum class TributeLanguage(val displayName: String) {
+    BOTH("EN + Hinglish"),
+    ENGLISH("English"),
+    HINGLISH("Hinglish")
 }
 
 enum class FireworksTheme(
@@ -59,12 +98,12 @@ enum class FireworksTheme(
         subtitle = "Gold, magenta, cyan & royal violet",
         accentHex = 0xFFFFD54F,
         paletteRgb = listOf(
-            floatArrayOf(1.0f, 0.84f, 0.30f), // Metallic Gold
-            floatArrayOf(1.0f, 0.25f, 0.62f), // Magenta Rose
-            floatArrayOf(0.22f, 0.78f, 1.0f), // Electric Cyan
-            floatArrayOf(0.72f, 0.35f, 1.0f), // Royal Violet
-            floatArrayOf(1.0f, 0.52f, 0.16f), // Amber Flame
-            floatArrayOf(0.28f, 1.0f, 0.64f)  // Emerald Spark
+            floatArrayOf(1.0f, 0.84f, 0.30f),
+            floatArrayOf(1.0f, 0.25f, 0.62f),
+            floatArrayOf(0.22f, 0.78f, 1.0f),
+            floatArrayOf(0.72f, 0.35f, 1.0f),
+            floatArrayOf(1.0f, 0.52f, 0.16f),
+            floatArrayOf(0.28f, 1.0f, 0.64f)
         )
     ),
     ROYAL_GOLD(
@@ -119,6 +158,9 @@ enum class FireworkType {
     PEONY,
     WILLOW,
     RING_3D,
+    HEART_3D,
+    SPIRAL_HELIX,
+    STAR_3D,
     CRACKLING,
     MULTICOLOR,
     FOUNTAIN,
@@ -126,28 +168,33 @@ enum class FireworkType {
 }
 
 enum class CelebrationPhase {
-    AMBIENT_COUNTDOWN,      // More than 1 hour left
-    EXCITEMENT_BUILDUP,     // 1 hour down to 1 minute
-    FINAL_MINUTE,           // 60s down to 11s
-    FINAL_TEN,              // 10s down to 1s
-    MIDNIGHT_FINALE,        // 0s to 5 minutes post-midnight
-    CELEBRATION_CONTINUES   // Beyond 5 minutes post-midnight
+    AMBIENT_COUNTDOWN,
+    EXCITEMENT_BUILDUP,
+    FINAL_MINUTE,
+    FINAL_TEN,
+    MIDNIGHT_FINALE,
+    CELEBRATION_CONTINUES
 }
 
 data class AudioSettings(
     val isMuted: Boolean = false,
-    val masterVolume: Float = 0.85f,
-    val musicVolume: Float = 0.55f,
-    val fireworksVolume: Float = 0.85f,
+    val masterVolume: Float = 0.90f,
+    val musicVolume: Float = 0.60f,
+    val fireworksVolume: Float = 0.88f,
     val rocketSoundEnabled: Boolean = true,
     val explosionSoundEnabled: Boolean = true,
     val crackleSoundEnabled: Boolean = true,
-    val musicEnabled: Boolean = true
+    val musicEnabled: Boolean = true,
+    val musicTrack: MusicTrack = MusicTrack.AUTO_MOOD
 )
 
 data class AppSettings(
     val graphicsQuality: GraphicsQuality = GraphicsQuality.HIGH,
+    val targetFps: TargetFps = TargetFps.FPS_60,
+    val showFpsCounter: Boolean = false,
+    val enable3dCameraMotion: Boolean = true,
     val fireworksTheme: FireworksTheme = FireworksTheme.GRAND_RAINBOW,
+    val tributeLanguage: TributeLanguage = TributeLanguage.BOTH,
     val orientationMode: ScreenOrientationMode = ScreenOrientationMode.PORTRAIT,
     val fullscreenMode: Boolean = false,
     val keepScreenAwake: Boolean = true,
@@ -155,18 +202,24 @@ data class AppSettings(
     val audio: AudioSettings = AudioSettings()
 )
 
+data class MemoryLanternNote(
+    val id: Long,
+    val message: String,
+    val createdAtLabel: String
+)
+
 data class DateSnapshot(
-    val dayOfWeekShort: String,   // e.g. "WED", "THU", "FRI"
-    val dayOfMonth: Int,          // e.g. 30, 31, 1
-    val dayFormatted: String,     // e.g. "30", "31", "01"
-    val monthShort: String,       // e.g. "DEC", "JAN"
-    val monthFull: String,        // e.g. "December", "January"
-    val year: Int,                // e.g. 2026, 2027
+    val dayOfWeekShort: String,
+    val dayOfMonth: Int,
+    val dayFormatted: String,
+    val monthShort: String,
+    val monthFull: String,
+    val year: Int,
     val hour24: Int,
-    val hour12Formatted: String,  // e.g. "07"
-    val minuteFormatted: String,  // e.g. "44"
-    val secondFormatted: String,  // e.g. "05"
-    val amPm: String,             // "AM" / "PM"
+    val hour12Formatted: String,
+    val minuteFormatted: String,
+    val secondFormatted: String,
+    val amPm: String,
     val timezoneId: String,
     val utcOffset: String,
     val epochSecond: Long

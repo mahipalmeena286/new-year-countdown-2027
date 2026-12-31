@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grandcelebration.newyear2027.model.AudioSettings
 import com.grandcelebration.newyear2027.model.FireworksTheme
+import com.grandcelebration.newyear2027.model.MusicTrack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,17 +75,8 @@ fun FireworksThemeSheet(
                 .padding(bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "Fireworks Theme",
-                color = RoyalGoldLight,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Select a palette and watch an instant aerial showcase.",
-                color = Color(0xFFB8BDD0),
-                fontSize = 13.sp
-            )
+            Text("Fireworks Theme", color = RoyalGoldLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Select a palette and watch an instant 3D aerial showcase.", color = Color(0xFFB8BDD0), fontSize = 13.sp)
             Spacer(modifier = Modifier.height(2.dp))
             FireworksTheme.entries.forEach { theme ->
                 val selected = theme == currentTheme
@@ -89,21 +84,16 @@ fun FireworksThemeSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            if (selected) Color(0xFF1A1F33) else Color(0xFF101423)
-                        )
+                        .background(if (selected) Color(0xFF1A1F33) else Color(0xFF101423))
                         .border(
                             width = if (selected) 1.6.dp else 1.dp,
                             color = if (selected) theme.accentColor else Color(0x33FFD54F),
                             shape = RoundedCornerShape(14.dp)
                         )
-                        .clickable {
-                            onSelectTheme(theme)
-                        }
+                        .clickable { onSelectTheme(theme) }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Color swatch strip
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         theme.paletteRgb.take(4).forEach { rgb ->
                             Box(
@@ -117,25 +107,11 @@ fun FireworksThemeSheet(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = theme.displayName,
-                            color = if (selected) RoyalGoldLight else Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = theme.subtitle,
-                            color = Color(0xFF9EA5BB),
-                            fontSize = 12.sp
-                        )
+                        Text(theme.displayName, color = if (selected) RoyalGoldLight else Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(theme.subtitle, color = Color(0xFF9EA5BB), fontSize = 12.sp)
                     }
                     if (selected) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Selected",
-                            tint = RoyalGold,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Icon(Icons.Default.CheckCircle, "Selected", tint = RoyalGold, modifier = Modifier.size(22.dp))
                     }
                 }
             }
@@ -148,6 +124,7 @@ fun FireworksThemeSheet(
 fun AudioControlSheet(
     audio: AudioSettings,
     onToggleMute: () -> Unit,
+    onSelectMusicTrack: (MusicTrack) -> Unit,
     onMasterChange: (Float) -> Unit,
     onMusicChange: (Float) -> Unit,
     onFireworksChange: (Float) -> Unit,
@@ -177,6 +154,7 @@ fun AudioControlSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -186,12 +164,7 @@ fun AudioControlSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "Music & Sound Mixer",
-                    color = RoyalGoldLight,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("Real Audio & Music", color = RoyalGoldLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
@@ -222,15 +195,51 @@ fun AudioControlSheet(
                 }
             }
 
-            GoldVolumeSlider("Master Volume", audio.masterVolume, onMasterChange)
-            GoldVolumeSlider("Celebration Music", audio.musicVolume, onMusicChange)
-            GoldVolumeSlider("Fireworks SFX", audio.fireworksVolume, onFireworksChange)
+            // Real Music Track Picker
+            Text("Music Soundtrack", color = RoyalGold, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                MusicTrack.entries.forEach { track ->
+                    val selected = track == audio.musicTrack
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) Color(0xFF1E2034) else Color(0xFF101321))
+                            .border(
+                                if (selected) 1.4.dp else 0.8.dp,
+                                if (selected) RoyalGold else Color(0x28FFD54F),
+                                RoundedCornerShape(12.dp)
+                            )
+                            .clickable { onSelectMusicTrack(track) }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = if (selected) RoyalGoldLight else Color(0xFF8C94AC),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(track.displayName, color = if (selected) RoyalGoldLight else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(track.subtitle, color = Color(0xFF9EA5BB), fontSize = 11.sp)
+                        }
+                        if (selected) {
+                            Icon(Icons.Default.CheckCircle, "Selected", tint = RoyalGold, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            GoldVolumeSlider("Master Volume", audio.masterVolume, onMasterChange)
+            GoldVolumeSlider("Music Volume", audio.musicVolume, onMusicChange)
+            GoldVolumeSlider("Real Fireworks SFX", audio.fireworksVolume, onFireworksChange)
+
             GoldToggleRow("Background Music", audio.musicEnabled, onToggleMusic)
-            GoldToggleRow("Rocket Launch Whistle", audio.rocketSoundEnabled, onToggleRockets)
-            GoldToggleRow("Firework Explosions", audio.explosionSoundEnabled, onToggleExplosions)
-            GoldToggleRow("Crackling Sparks", audio.crackleSoundEnabled, onToggleCrackle)
+            GoldToggleRow("Rocket Whistle & Whoosh", audio.rocketSoundEnabled, onToggleRockets)
+            GoldToggleRow("Real Aerial Explosions", audio.explosionSoundEnabled, onToggleExplosions)
+            GoldToggleRow("Real Crackle & Pops", audio.crackleSoundEnabled, onToggleCrackle)
         }
     }
 }

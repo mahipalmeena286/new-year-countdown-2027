@@ -3,14 +3,15 @@ package com.grandcelebration.newyear2027.gl
 import android.content.Context
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
+import com.grandcelebration.newyear2027.model.TargetFps
 
 /**
- * Interactive GLSurfaceView hosting the real-time 3D fireworks engine.
- * Tapping anywhere in the sky launches a firework toward that point.
+ * Interactive GLSurfaceView hosting the true 3D fireworks & sky lantern engine.
  */
 class FireworksSurfaceView(
     context: Context,
-    val simulation: FireworksSimulation
+    val simulation: FireworksSimulation,
+    onFpsMeasured: ((Int) -> Unit)? = null
 ) : GLSurfaceView(context) {
 
     val renderer: FireworksRenderer
@@ -18,9 +19,13 @@ class FireworksSurfaceView(
     init {
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
-        renderer = FireworksRenderer(simulation)
+        renderer = FireworksRenderer(simulation, onFpsMeasured)
         setRenderer(renderer)
         renderMode = RENDERMODE_CONTINUOUSLY
+    }
+
+    fun setTargetFps(target: TargetFps) {
+        renderer.targetFps = target
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -33,7 +38,6 @@ class FireworksSurfaceView(
                 }
             }
         }
-        // Let sibling overlays still receive taps if desired
         return false
     }
 }

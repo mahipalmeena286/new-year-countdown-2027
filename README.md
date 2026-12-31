@@ -1,52 +1,36 @@
-# New Year Countdown 2027 – The Grand Celebration
+# New Year Countdown 2027 – The Grand Celebration (v1.1.0)
 
-A native Android (Kotlin + Jetpack Compose + OpenGL ES 2.0/3.0) offline-first celebration app built with a premium black-and-gold aesthetic, real-time 3D particle fireworks, cylindrical rolling odometer date & countdown drums, and synthesized spatial audio.
+A native Android (Kotlin + Jetpack Compose + OpenGL ES 2.0/3.0 true 3D perspective engine) offline-first celebration app with **real studio-recorded fireworks audio & orchestral/piano music**, an **emotional Farewell 2026 tribute with interactive 3D Memory Lanterns**, and **smooth 40 / 60 FPS real 3D animations**.
 
-## Key Features
+## What's New in v1.1.0
 
-- **Live Device-Synchronized Date & Time Engine**: Reads device clock and timezone dynamically, targeting **January 1, 2027 – 00:00:00** in the active `ZoneId` with live `ACTION_TIMEZONE_CHANGED`, `ACTION_TIME_CHANGED`, and `ACTION_DATE_CHANGED` broadcast handling.
-- **3D Mechanical Rolling Date Drum**: Independent cylindrical odometer wheels for **DAY | DATE | MONTH | YEAR** (`WED 30 DEC 2026` → `THU 31 DEC 2026` → `FRI 01 JAN 2027`) with perspective `cameraDistance`, curved vignette shading, metallic gold trim, and smooth detent easing.
-- **3D Rolling Countdown Odometer**: Black-glass glowing-gold-bordered panel with independent digit drums for **DAYS | HOURS | MINUTES | SECONDS**.
-- **Real-Time OpenGL ES Fireworks Engine**: 10 firework types (rocket launches, golden aerials, chrysanthemums, peonies, willows, 3D tilted rings, crackling bursts, multicolor concentric shells, golden ground fountains, and choreographed grand finale) plus drifting smoke, additive bloom, twinkling stars, dynamic sky flash illumination, shimmering water reflections, and tumbling 3D confetti.
-- **Automatic Celebration Timeline**: Ambient countdown → Excitement buildup → Final minute → Final 10 seconds with chimes → Automatic midnight Grand Finale transition → Ongoing celebration.
-- **Original Offline Audio System**: Synthesized HD WAV assets (`res/raw/`) with separate Master, Music, and Fireworks volumes, individual SFX toggles (rockets, explosions, crackle), smooth fade-in/out, Mute/Unmute, and Android `AudioFocus` handling.
-- **3 Complete Screens**:
-  - **Home**: Live clock, crown, glowing `2027`, rolling countdown & date drums, architectural skyline with reflections, theme picker sheet, audio mixer sheet, settings shortcut, Share intent, and Celebration launch button.
-  - **Celebration**: Fullscreen fireworks, golden fountains, confetti, crimson `Welcome 2027!` ribbon, crowd skyline, Pause/Resume, Replay, Sound On/Off, and immersive Fullscreen mode.
-  - **Settings**: Graphics Quality (`LOW` / `MEDIUM` / `HIGH`), Fireworks Palette, full Audio mixer, Screen Orientation, Fullscreen, Keep Screen Awake, Skyline toggle, and live Timezone readout.
+- **100% Real Recorded Audio & Music (44.1 kHz Stereo)**: Replaced all synthesized placeholder sounds with real, loudness-normalized recordings:
+  - **Fireworks & Bells SFX**: Rocket whistles, whooshes, deep multi-burst aerial booms, golden bangs, finale barrage, crackling pops, shimmering countdown chime, deep cathedral midnight bell, and magic lantern sparkle glitter (Mixkit royalty-free).
+  - **3 Real Selectable Music Soundtracks**:
+    - *Auto Mood* — Emotional piano for Home & Farewell 2026, seamlessly crossfading into triumphant orchestral score on Celebration/Midnight.
+    - *Piano Reflections (2026)* — Real studio emotional piano & strings (Mixkit).
+    - *Dreaming Big (2027)* — Real triumphant orchestral film score (Mixkit).
+    - *Auld Lang Syne (Live Band)* — Real Public Domain recording by the **U.S. Army Band** (Wikimedia Commons).
+- **Emotional Farewell 2026 Tribute & 3D Memory Lanterns**:
+  - Dedicated **Farewell 2026** screen with 4 heartfelt chapters (English / Hinglish / Both) about gratitude, people who stayed, letting go, and welcoming 2027.
+  - Rotating emotional whispers right on the Home screen and `"Thank you, 2026..."` during the final 10 seconds.
+  - **Release a 2026 Memory Lantern**: Write a personal thank-you or prayer (or tap a preset), play the real sparkle glitter chime, and launch a warm glowing **3D golden sky lantern** into the 2027 night sky. Saved offline!
+- **True 3D OpenGL ES Perspective Engine & 40 / 60 FPS Pacing**:
+  - Real `Matrix.frustumM` + `Matrix.setLookAtM` 3D perspective camera with gentle breathing orbital parallax.
+  - New true 3D firework geometries: **3D Parametric Heart**, **3D Double-Helix Spiral**, **3D Golden 5-Point Star**, and **Dual Orthogonal Tilted Saturn Rings**.
+  - **3D Glowing Paper Sky Lanterns** with custom candle-core shader and drifting golden embers.
+  - **3D Orbiting Golden Crown Halo** ring around `2027` in Celebration mode + 3D gentle parallax breathing on the hero UI.
+  - Selectable **40 FPS / 60 FPS** target frame rate (`Surface.setFrameRate` + nanosecond frame pacing) and optional **Live FPS counter badge**.
 
-## Tech Stack
+## Audio Credits
 
-- **Language**: Kotlin 2.0.21
-- **UI**: Jetpack Compose (BOM 2024.10.01) + Material 3
-- **3D Graphics**: OpenGL ES 2.0/3.0 (`GLSurfaceView` + custom GLSL shaders)
-- **Typography**: Bundled offline Google Fonts (`Great Vibes`, `Cinzel`, `Montserrat`)
-- **Compatibility**: Android 10 (API 29) through Android 15 (API 35)
-- **Persistence**: Offline-first `SharedPreferences` + `StateFlow`
+- Fireworks, rocket whistles, crackle, countdown chime, midnight church bell, sparkle glitter, *Piano Reflections*, and *Dreaming Big*: **Mixkit** (Free Sound Effects / Free Stock Music License).
+- *Auld Lang Syne*: Performed by the **United States Army Band**, sourced from Wikimedia Commons (**Public Domain**).
 
 ## Build Instructions
 
 ```bash
-# Run unit tests
 ./gradlew testDebugUnitTest
-
-# Build Debug APK
-./gradlew assembleDebug
-
-# Build signed Release APK & AAB (requires keystore.properties or KEYSTORE_* env vars)
-./gradlew assembleRelease bundleRelease
-
-# Verify APK signature
+./gradlew assembleDebug assembleRelease bundleRelease
 $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
-```
-
-### Release Signing Configuration
-
-Create a `keystore.properties` file in the project root (ignored by git):
-
-```properties
-storeFile=/path/to/your/release.jks
-storePassword=YOUR_STORE_PASSWORD
-keyAlias=YOUR_KEY_ALIAS
-keyPassword=YOUR_KEY_PASSWORD
 ```

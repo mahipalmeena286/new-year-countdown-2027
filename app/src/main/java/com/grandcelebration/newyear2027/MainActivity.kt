@@ -1,6 +1,7 @@
 package com.grandcelebration.newyear2027
 
 import android.content.pm.ActivityInfo
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -15,6 +16,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,18 +29,21 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.grandcelebration.newyear2027.audio.CelebrationAudioEngine
 import com.grandcelebration.newyear2027.gl.FireworksSimulation
 import com.grandcelebration.newyear2027.gl.FireworksSurfaceView
 import com.grandcelebration.newyear2027.model.CelebrationPhase
 import com.grandcelebration.newyear2027.model.FireworkType
 import com.grandcelebration.newyear2027.model.ScreenOrientationMode
+import com.grandcelebration.newyear2027.model.TargetFps
 import com.grandcelebration.newyear2027.ui.screens.CelebrationScreen
+import com.grandcelebration.newyear2027.ui.screens.Farewell2026Screen
 import com.grandcelebration.newyear2027.ui.screens.HomeScreen
 import com.grandcelebration.newyear2027.ui.screens.SettingsScreen
 import com.grandcelebration.newyear2027.ui.theme.NewYearCountdownTheme
 
 enum class AppScreen {
-    HOME, CELEBRATION, SETTINGS
+    HOME, FAREWELL_2026, CELEBRATION, SETTINGS
 }
 
 class MainActivity : ComponentActivity() {
@@ -74,8 +79,8 @@ class MainActivity : ComponentActivity() {
                     app = app,
                     simulation = simulation,
                     onGlViewReady = { glView = it },
-                    onApplySystemUi = { orientation, fullscreen, keepAwake ->
-                        applyWindowSettings(orientation, fullscreen, keepAwake)
+                    onApplySystemUi = { orientation, fullscreen, keepAwake, targetFps ->
+                        applyWindowSettings(orientation, fullscreen, keepAwake, targetFps)
                     }
                 )
             }
@@ -85,7 +90,8 @@ class MainActivity : ComponentActivity() {
     private fun applyWindowSettings(
         orientation: ScreenOrientationMode,
         fullscreen: Boolean,
-        keepAwake: Boolean
+        keepAwake: Boolean,
+        targetFps: TargetFps
     ) {
         requestedOrientation = when (orientation) {
             ScreenOrientationMode.AUTO -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -98,6 +104,23 @@ class MainActivity : ComponentActivity() {
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
+
+        // Request preferred display refresh rate (40 / 60 Hz) cleanly on supported devices
+        val params = window.attributes
+        params.preferredRefreshRate = targetFps.fps.toFloat()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            glView?.holder?.surface?.let { surface ->
+                if (surface.isValid) {
+                    runCatching {
+                        surface.setFrameRate(
+                            targetFps.fps.toFloat(),
+                            android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT
+                        )
+                    }
+                }
+            }
+        }
+        window.attributes = params
 
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior =
@@ -123,9 +146,10 @@ private fun NewYearRootApp(
     app: NewYearApp,
     simulation: FireworksSimulation,
     onGlViewReady: (FireworksSurfaceView) -> Unit,
-    onApplySystemUi: (ScreenOrientationMode, Boolean, Boolean) -> Unit
+    onApplySystemUi: (ScreenOrientationMode, Boolean, Boolean, TargetFps) -> Unit
 ) {
     val settings by app.settingsRepository.settings.collectAsState()
+    val lanternNotes by app.lanternRepository.lanterns.collectAsState()
     val snapshot by app.clockEngine.snapshot.collectAsState()
 
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
@@ -133,11 +157,11 @@ private fun NewYearRootApp(
     var celebrationImmersive by rememberSaveable { mutableStateOf(false) }
     var hasAutoTriggeredMidnight by rememberSaveable { mutableStateOf(false) }
     var lastChimedSecond by rememberSaveable { mutableStateOf(-1L) }
+    var liveFps by remember { mutableIntStateOf(60) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var glSurfaceRef by remember { mutableStateOf<FireworksSurfaceView?>(null) }
 
-    // Synchronize Android lifecycle cleanly with OpenGL ES, Clock, and Audio
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -156,32 +180,47 @@ private fun NewYearRootApp(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Apply graphics, theme, phase, and screen settings into simulation & audio
     LaunchedEffect(settings, currentScreen, isPaused, snapshot.phase) {
         simulation.quality = settings.graphicsQuality
         simulation.theme = settings.fireworksTheme
         simulation.phase = snapshot.phase
         simulation.isCelebrationScreen = currentScreen == AppScreen.CELEBRATION
+        simulation.isFarewellScreen = currentScreen == AppScreen.FAREWELL_2026
+        simulation.enable3dCameraMotion = settings.enable3dCameraMotion
         simulation.isPaused = isPaused
+        glSurfaceRef?.setTargetFps(settings.targetFps)
 
         app.audioEngine.updateSettings(settings.audio)
-        val shouldPlayMusic = currentScreen == AppScreen.CELEBRATION ||
-            snapshot.phase == CelebrationPhase.MIDNIGHT_FINALE ||
-            snapshot.phase == CelebrationPhase.FINAL_TEN ||
-            snapshot.isNewYearArrived
-        app.audioEngine.setCelebrationMusicActive(shouldPlayMusic && !isPaused)
+
+        // Emotional piano gently plays on Farewell 2026 & Home; triumphant orchestral score on Celebration/Midnight
+        val mood = when {
+            currentScreen == AppScreen.CELEBRATION -> CelebrationAudioEngine.MusicMood.CELEBRATION_2027
+            snapshot.phase == CelebrationPhase.MIDNIGHT_FINALE || snapshot.isNewYearArrived ->
+                CelebrationAudioEngine.MusicMood.CELEBRATION_2027
+            else -> CelebrationAudioEngine.MusicMood.EMOTIONAL_2026
+        }
+        val shouldPlayMusic = !isPaused && (
+            currentScreen == AppScreen.FAREWELL_2026 ||
+                currentScreen == AppScreen.CELEBRATION ||
+                snapshot.phase == CelebrationPhase.MIDNIGHT_FINALE ||
+                snapshot.phase == CelebrationPhase.FINAL_TEN ||
+                snapshot.isNewYearArrived
+            )
+        app.audioEngine.setMusicState(active = shouldPlayMusic, mood = mood)
 
         val effectiveFullscreen = settings.fullscreenMode ||
             (currentScreen == AppScreen.CELEBRATION && celebrationImmersive)
-        onApplySystemUi(settings.orientationMode, effectiveFullscreen, settings.keepScreenAwake)
+        onApplySystemUi(
+            settings.orientationMode,
+            effectiveFullscreen,
+            settings.keepScreenAwake,
+            settings.targetFps
+        )
     }
 
-    // Automatic timeline chimes during Final 10 seconds + Midnight Grand Finale trigger
     LaunchedEffect(snapshot.totalSecondsRemaining, snapshot.isNewYearArrived) {
         if (!snapshot.isNewYearArrived && snapshot.totalSecondsRemaining in 1L..10L) {
             if (lastChimedSecond != snapshot.totalSecondsRemaining) {
@@ -193,18 +232,20 @@ private fun NewYearRootApp(
             hasAutoTriggeredMidnight = true
             app.audioEngine.playMidnightGong()
             currentScreen = AppScreen.CELEBRATION
-            glSurfaceRef?.queueEvent {
-                simulation.triggerGrandFinale()
-            }
+            glSurfaceRef?.queueEvent { simulation.triggerGrandFinale() }
         }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Persistent real-time OpenGL ES 3D fireworks backdrop across all screens
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                FireworksSurfaceView(ctx, simulation).also { view ->
+                FireworksSurfaceView(
+                    context = ctx,
+                    simulation = simulation,
+                    onFpsMeasured = { measured -> liveFps = measured }
+                ).also { view ->
+                    view.setTargetFps(settings.targetFps)
                     glSurfaceRef = view
                     onGlViewReady(view)
                 }
@@ -213,7 +254,7 @@ private fun NewYearRootApp(
 
         Crossfade(
             targetState = currentScreen,
-            animationSpec = tween(durationMillis = 480),
+            animationSpec = tween(durationMillis = 520),
             label = "screenTransition"
         ) { screen ->
             when (screen) {
@@ -221,6 +262,7 @@ private fun NewYearRootApp(
                     HomeScreen(
                         snapshot = snapshot,
                         settings = settings,
+                        liveFps = liveFps,
                         onSelectTheme = { theme ->
                             app.settingsRepository.setFireworksTheme(theme)
                             glSurfaceRef?.queueEvent {
@@ -228,6 +270,7 @@ private fun NewYearRootApp(
                                 simulation.triggerThemeShowcaseBurst()
                             }
                         },
+                        onSelectMusicTrack = { app.settingsRepository.setMusicTrack(it) },
                         onToggleMute = { app.settingsRepository.toggleMute() },
                         onMasterVolume = { app.settingsRepository.setMasterVolume(it) },
                         onMusicVolume = { app.settingsRepository.setMusicVolume(it) },
@@ -236,18 +279,34 @@ private fun NewYearRootApp(
                         onToggleRockets = { app.settingsRepository.setRocketSoundEnabled(it) },
                         onToggleExplosions = { app.settingsRepository.setExplosionSoundEnabled(it) },
                         onToggleCrackle = { app.settingsRepository.setCrackleSoundEnabled(it) },
+                        onOpenFarewell2026 = {
+                            isPaused = false
+                            currentScreen = AppScreen.FAREWELL_2026
+                            app.audioEngine.playLanternReleaseGlitter()
+                        },
                         onOpenCelebration = {
                             isPaused = false
                             celebrationImmersive = false
                             currentScreen = AppScreen.CELEBRATION
                             app.audioEngine.playMidnightGong()
-                            glSurfaceRef?.queueEvent {
-                                simulation.triggerGrandFinale()
-                            }
+                            glSurfaceRef?.queueEvent { simulation.triggerGrandFinale() }
                         },
-                        onOpenSettings = {
-                            currentScreen = AppScreen.SETTINGS
-                        }
+                        onOpenSettings = { currentScreen = AppScreen.SETTINGS }
+                    )
+                }
+
+                AppScreen.FAREWELL_2026 -> {
+                    Farewell2026Screen(
+                        language = settings.tributeLanguage,
+                        lanternNotes = lanternNotes,
+                        onChangeLanguage = { app.settingsRepository.setTributeLanguage(it) },
+                        onReleaseLantern = { msg ->
+                            app.lanternRepository.addLantern(msg)
+                            app.audioEngine.playLanternReleaseGlitter()
+                            glSurfaceRef?.queueEvent { simulation.releaseUserMemoryLantern() }
+                        },
+                        onDeleteLantern = { app.lanternRepository.deleteLantern(it) },
+                        onBack = { currentScreen = AppScreen.HOME }
                     )
                 }
 
@@ -261,9 +320,7 @@ private fun NewYearRootApp(
                         onReplay = {
                             isPaused = false
                             app.audioEngine.playMidnightGong()
-                            glSurfaceRef?.queueEvent {
-                                simulation.resetAndReplayShow()
-                            }
+                            glSurfaceRef?.queueEvent { simulation.resetAndReplayShow() }
                         },
                         onToggleMute = { app.settingsRepository.toggleMute() },
                         onToggleImmersive = { celebrationImmersive = !celebrationImmersive },
@@ -279,7 +336,14 @@ private fun NewYearRootApp(
                     SettingsScreen(
                         snapshot = snapshot,
                         settings = settings,
+                        liveFps = liveFps,
                         onSelectQuality = { app.settingsRepository.setGraphicsQuality(it) },
+                        onSelectTargetFps = {
+                            app.settingsRepository.setTargetFps(it)
+                            glSurfaceRef?.setTargetFps(it)
+                        },
+                        onShowFpsChange = { app.settingsRepository.setShowFpsCounter(it) },
+                        on3dCameraChange = { app.settingsRepository.set3dCameraMotion(it) },
                         onSelectTheme = { theme ->
                             app.settingsRepository.setFireworksTheme(theme)
                             glSurfaceRef?.queueEvent {
@@ -287,6 +351,8 @@ private fun NewYearRootApp(
                                 simulation.triggerThemeShowcaseBurst()
                             }
                         },
+                        onSelectMusicTrack = { app.settingsRepository.setMusicTrack(it) },
+                        onSelectTributeLang = { app.settingsRepository.setTributeLanguage(it) },
                         onSelectOrientation = { app.settingsRepository.setOrientationMode(it) },
                         onFullscreenChange = { app.settingsRepository.setFullscreenMode(it) },
                         onKeepAwakeChange = { app.settingsRepository.setKeepScreenAwake(it) },
